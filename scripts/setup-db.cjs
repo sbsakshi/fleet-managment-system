@@ -8,6 +8,26 @@ async function main() {
   try {
     await db.sql('PRAGMA foreign_keys = ON;');
 
+    // ── ZKP: telemetry_proofs table ────────────────────────────────────────
+    // Stores Groth16 proofs that a vehicle_data record was speed-compliant.
+    // The actual speed is intentionally absent — it is never persisted.
+    // A missing row for a vehicle_data.id == compliance violation (the "gap").
+    await db.sql(`
+      CREATE TABLE IF NOT EXISTS telemetry_proofs (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        vehicle_data_id INTEGER NOT NULL UNIQUE,
+        vehicle_VIN     TEXT NOT NULL,
+        speed_limit     INTEGER NOT NULL DEFAULT 90,
+        telemetry_hash  TEXT NOT NULL,
+        proof           TEXT NOT NULL,
+        public_signals  TEXT NOT NULL,
+        verified        INTEGER NOT NULL DEFAULT 0,
+        created_at      DATETIME NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (vehicle_VIN) REFERENCES vehicle(VIN) ON DELETE CASCADE
+      );
+    `);
+    console.log("telemetry_proofs table ready");
+
   //  await db.sql(`DROP TABLE IF EXISTS alerts;      -- Drop child first
   //   DROP TABLE IF EXISTS vehicle_data;
   // `) 
